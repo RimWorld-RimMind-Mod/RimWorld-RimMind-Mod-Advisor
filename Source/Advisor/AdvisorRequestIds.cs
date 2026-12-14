@@ -9,6 +9,9 @@ namespace RimMind.Advisor.Advisor
     /// </summary>
     public static class AdvisorRequestIds
     {
+        /// <summary>Canonical OwnerModId matching <c>RimMindSubmodBase.OwnerModId</c>.</summary>
+        public const string OwnerModId = "RimMindAdvisor";
+
         /// <summary>Envelope ModId and Core queue cooldown key for every Advisor request.</summary>
         public const string RequestModId = "RimMind.Advisor";
     }

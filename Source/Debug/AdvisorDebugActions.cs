@@ -40,7 +40,7 @@ namespace RimMind.Advisor.Debug
                 return;
             }
 
-            var s = RimMindAdvisorMod.Settings;
+            var s = RimMindAdvisorMod.CurrentSettings;
 
             int advisorLeft = comp.AdvisorCooldownTicksLeft;
             string advisorCooldown = advisorLeft > 0
@@ -168,7 +168,7 @@ namespace RimMind.Advisor.Debug
                 return;
             }
 
-            var advS = RimMindAdvisorMod.Settings;
+            var advS = RimMindAdvisorMod.CurrentSettings;
             var sb = new StringBuilder("=== All Advisor States ===\n");
             foreach (var pawn in RimMindPawnLookup.GetSpawnedColonistsSafe(map))
             {

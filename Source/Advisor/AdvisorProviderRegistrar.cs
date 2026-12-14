@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using RimMind.Advisor.Data;
-using RimMind.Application.Common.Constants;
 using RimMind.Application.Common.Interfaces.Context;
 using RimMind.Application.Common.Models.Context;
 using RimMind.Application.Features.Context;
@@ -58,13 +57,45 @@ namespace RimMind.Advisor.Advisor
             RimMindAPI.Context.RegisterScenario(new ScenarioDescriptor
             {
                 Id = ScenarioIds.AdvisorDecision,
-                OwnerModId = RimMindOwnerConsts.AdvisorModId,
+                OwnerModId = AdvisorRequestIds.OwnerModId,
                 DefaultBaseRounds = 0,
                 Description = "RimMind-Advisor colonist recommendation & strategic decision cycle",
                 DefaultBudget = 0.55f,
                 L4Mode = L4Mode.None,
                 RelevanceWeights = AdvisorScenarioRelevanceWeights
             });
+
+            // Scenario-scoped L0 priority overrides (priority 1.0 > Core 0.5 fallback)
+            RimMindAPI.Context.ContextKeys.Register(new ContextProviderDef(
+                "system_instruction", ContextLayer.L0_Static, 1.0f,
+                (_, _) => System.Threading.Tasks.Task.FromResult<string?>(null),
+                AdvisorRequestIds.OwnerModId, stalenessTicks: 0,
+                cacheScope: CacheScope.Static, targetScenario: ScenarioIds.AdvisorDecision));
+
+            RimMindAPI.Context.ContextKeys.Register(new ContextProviderDef(
+                "npc_identity", ContextLayer.L0_Static, 1.0f,
+                (_, _) => System.Threading.Tasks.Task.FromResult<string?>(null),
+                AdvisorRequestIds.OwnerModId, stalenessTicks: 0,
+                cacheScope: CacheScope.Pawn, targetScenario: ScenarioIds.AdvisorDecision));
+
+            RimMindAPI.Context.ContextKeys.Register(new ContextProviderDef(
+                "npc_commands", ContextLayer.L0_Static, 1.0f,
+                (_, _) => System.Threading.Tasks.Task.FromResult<string?>(null),
+                AdvisorRequestIds.OwnerModId, stalenessTicks: 0,
+                cacheScope: CacheScope.Pawn, targetScenario: ScenarioIds.AdvisorDecision));
+
+            RimMindAPI.Context.ContextKeys.Register(new ContextProviderDef(
+                "npc_task_instruction", ContextLayer.L0_Static, 1.0f,
+                (_, ct) => RimMindAPI.MainThreadSnapshot.GetAsync<string?>(
+                    () =>
+                    {
+                        var text = RimMindAPI.Text.TrOr("RimMind.Prompt.TaskInstruction.WorldOnly", string.Empty);
+                        return string.IsNullOrEmpty(text) ? null : text;
+                    },
+                    fallback: null,
+                    ct: ct),
+                AdvisorRequestIds.OwnerModId, stalenessTicks: 0,
+                cacheScope: CacheScope.Static, targetScenario: ScenarioIds.AdvisorDecision));
 
             RimMindAPI.Context.ContextKeys.Register(new ContextProviderDef(
                 "advisor_history", ContextLayer.L4_History, 0.8f,
@@ -77,7 +108,7 @@ namespace RimMind.Advisor.Advisor
                         () => BuildHistoryText(ctx.PawnId),
                         fallback: null,
                         ct: ct);
-                }, RimMindOwnerConsts.AdvisorModId, stalenessTicks: 3000,
+                }, AdvisorRequestIds.OwnerModId, stalenessTicks: 3000,
                 invalidationTriggers: new[] { AdvisorHistoryChangedEvent.EventName }));
 
             RimMindAPI.Context.ContextKeys.Register(new ContextProviderDef(
@@ -91,7 +122,8 @@ namespace RimMind.Advisor.Advisor
                         () => BuildScopedToolGuidanceText(ctx.PawnId),
                         fallback: null,
                         ct: ct);
-                }, RimMindOwnerConsts.AdvisorModId, stalenessTicks: 750));
+                }, AdvisorRequestIds.OwnerModId, stalenessTicks: 750,
+                targetScenario: ScenarioIds.AdvisorDecision));
 
             RimMindAPI.Context.ContextKeys.Register(new ContextProviderDef(
                 "advisor_task", ContextLayer.L0_Static, 0.95f,
@@ -111,7 +143,8 @@ namespace RimMind.Advisor.Advisor
                         },
                         fallback: null,
                         ct: ct);
-                }, RimMindOwnerConsts.AdvisorModId, stalenessTicks: 0));
+                }, AdvisorRequestIds.OwnerModId, stalenessTicks: 0,
+                targetScenario: ScenarioIds.AdvisorDecision));
 
             RegisterPublicProviders();
         }

@@ -349,7 +349,8 @@ namespace RimMind.Presentation.Api
 
         public static class Ext
         {
-            public static bool ShouldSkipAction(string id) => false;
+            public static Func<string, bool>? ShouldSkipActionOverride { get; set; }
+            public static bool ShouldSkipAction(string id) => ShouldSkipActionOverride?.Invoke(id) ?? false;
         }
 
         public static class Bus
@@ -601,11 +602,13 @@ namespace RimMind.Presentation.Api
         {
             public static RimMind.Domain.Agent.Policies.AgentAutonomyPolicy Policy { get; set; }
                 = RimMind.Domain.Agent.Policies.AgentAutonomyPolicy.CreateDefault();
+            public static Func<Verse.Pawn?, RimMind.Domain.Agent.Policies.AutonomyDomain, RimMind.Domain.Agent.Policies.AutonomyLevel>? GetLevelOverride { get; set; }
+            public static Func<Verse.Pawn?, RimMind.Domain.Agent.Policies.AutonomyDomain, bool>? RequiresApprovalOverride { get; set; }
 
             public static RimMind.Domain.Agent.Policies.AutonomyLevel GetLevel(
                 Verse.Pawn? pawn,
                 RimMind.Domain.Agent.Policies.AutonomyDomain domain)
-                => Policy.GetLevel(domain);
+                => GetLevelOverride != null ? GetLevelOverride(pawn, domain) : Policy.GetLevel(domain);
 
             public static bool CanExecuteAutonomous(
                 Verse.Pawn? pawn,
@@ -615,7 +618,7 @@ namespace RimMind.Presentation.Api
             public static bool RequiresApproval(
                 Verse.Pawn? pawn,
                 RimMind.Domain.Agent.Policies.AutonomyDomain domain)
-                => Policy.RequiresApproval(domain);
+                => RequiresApprovalOverride != null ? RequiresApprovalOverride(pawn, domain) : Policy.RequiresApproval(domain);
 
             public static bool IsDisabled(
                 Verse.Pawn? pawn,
@@ -748,7 +751,7 @@ namespace RimMind.Advisor
 {
     public static class RimMindAdvisorMod
     {
-        public static Settings.RimMindAdvisorSettings Settings { get; } = new();
+        public static Settings.RimMindAdvisorSettings CurrentSettings { get; } = new();
     }
 }
 

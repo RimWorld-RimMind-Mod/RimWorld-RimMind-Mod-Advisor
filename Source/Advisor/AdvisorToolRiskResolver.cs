@@ -5,6 +5,7 @@ using RimMind.Application.Common.Models.Tools;
 using RimMind.Application.Features.Tools;
 using RimMind.Domain.Agent.Policies;
 using RimMind.Domain.Enums;
+using RimMind.Domain.ValueObjects;
 using RimMind.Presentation.Api;
 using Verse;
 
@@ -29,8 +30,12 @@ namespace RimMind.Advisor.Advisor
                         return MapMechanismRisk(mechanism.GetRiskForOperation(operation));
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    RimMindErrors.Warn(
+                        $"[RimMind-Advisor] Mechanism risk lookup failed for '{toolName}'; failing closed to Critical: {ex.Message}",
+                        ex);
+                    return RiskLevel.Critical;
                 }
             }
 
@@ -50,8 +55,12 @@ namespace RimMind.Advisor.Advisor
                     return policy.Value.Risk;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                RimMindErrors.Warn(
+                    $"[RimMind-Advisor] Policy risk classification failed for '{toolName}'; failing closed to Critical: {ex.Message}",
+                    ex);
+                return RiskLevel.Critical;
             }
 
             if (TryGetAutonomyDomain(toolName, args, out var domain))
@@ -61,7 +70,7 @@ namespace RimMind.Advisor.Advisor
 
             try
             {
-                var manifest = RimMindAPI.ToolSet.Registry.FindById(toolName!)?.Definition?.Manifest;
+                var manifest = RimMindAPI.ToolSet.Registry?.FindById(toolName!)?.Definition?.Manifest;
                 if (manifest != null)
                 {
                     if (manifest.RequiresApproval)
@@ -71,8 +80,12 @@ namespace RimMind.Advisor.Advisor
                     return manifest.RiskLevel;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                RimMindErrors.Warn(
+                    $"[RimMind-Advisor] Manifest risk lookup failed for '{toolName}'; failing closed to Critical: {ex.Message}",
+                    ex);
+                return RiskLevel.Critical;
             }
 
             return RiskLevel.Low;
@@ -101,13 +114,17 @@ namespace RimMind.Advisor.Advisor
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                RimMindErrors.Warn(
+                    $"[RimMind-Advisor] Policy domain classification failed for '{toolName}'; failing closed to HighRiskOperations: {ex.Message}",
+                    ex);
+                return AutonomyDomain.HighRiskOperations;
             }
 
             try
             {
-                var manifest = RimMindAPI.ToolSet.Registry.FindById(toolName!)?.Definition?.Manifest;
+                var manifest = RimMindAPI.ToolSet.Registry?.FindById(toolName!)?.Definition?.Manifest;
                 if (manifest != null)
                 {
                     if (manifest.DefaultDomain.HasValue)
@@ -121,8 +138,12 @@ namespace RimMind.Advisor.Advisor
                     }
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                RimMindErrors.Warn(
+                    $"[RimMind-Advisor] Manifest domain lookup failed for '{toolName}'; failing closed to HighRiskOperations: {ex.Message}",
+                    ex);
+                return AutonomyDomain.HighRiskOperations;
             }
 
             if (TryParseToolName(toolName!, out var mechanismId, out var operation) &&
@@ -182,8 +203,12 @@ namespace RimMind.Advisor.Advisor
                         return true;
                     }
                 }
-                catch
+                catch (Exception ex)
                 {
+                    RimMindErrors.Warn(
+                        $"[RimMind-Advisor] Autonomy approval check failed for '{toolName}' ({domain}); failing closed (approval required): {ex.Message}",
+                        ex);
+                    return true;
                 }
             }
 
@@ -195,14 +220,18 @@ namespace RimMind.Advisor.Advisor
                     return true;
                 }
 
-                var manifest = RimMindAPI.ToolSet.Registry.FindById(toolName!)?.Definition?.Manifest;
+                var manifest = RimMindAPI.ToolSet.Registry?.FindById(toolName!)?.Definition?.Manifest;
                 if (manifest != null && manifest.RequiresApproval)
                 {
                     return true;
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                RimMindErrors.Warn(
+                    $"[RimMind-Advisor] Policy/manifest approval lookup failed for '{toolName}'; failing closed (approval required): {ex.Message}",
+                    ex);
+                return true;
             }
 
             return false;
@@ -221,9 +250,12 @@ namespace RimMind.Advisor.Advisor
                 {
                     return RimMindAPI.Autonomy.GetLevel(pawn, domain) == AutonomyLevel.Disabled;
                 }
-                catch
+                catch (Exception ex)
                 {
-                    return false;
+                    RimMindErrors.Warn(
+                        $"[RimMind-Advisor] Autonomy level lookup failed for '{toolName}' ({domain}); failing closed (forbidden): {ex.Message}",
+                        ex);
+                    return true;
                 }
             }
 
@@ -237,8 +269,18 @@ namespace RimMind.Advisor.Advisor
                 return true;
             }
 
-            if (RimMindAPI.Ext.ShouldSkipAction(toolName!))
+            try
             {
+                if (RimMindAPI.Ext.ShouldSkipAction(toolName!))
+                {
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                RimMindErrors.Warn(
+                    $"[RimMind-Advisor] Skip-action check failed for '{toolName}'; failing closed (skip): {ex.Message}",
+                    ex);
                 return true;
             }
 
