@@ -8,11 +8,11 @@
 <p>
   <a href="https://rimworldgame.com/"><img src="https://img.shields.io/badge/RimWorld-1.6%20%7C%201.7-brightgreen.svg" alt="RimWorld 1.6 | 1.7"></a>
   <a href="https://github.com/RimWorld-RimMind-Mod/RimWorld-RimMind-Mod-Core"><img src="https://img.shields.io/badge/核心依赖-RimMind--Core-blue.svg" alt="依赖: RimMind-Core"></a>
-  <a href="#"><img src="https://img.shields.io/badge/单元测试-34%2B%20通过-success.svg" alt="单元测试"></a>
+  <a href="#"><img src="https://img.shields.io/badge/单元测试-通过-success.svg" alt="单元测试"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/开源协议-MIT-yellow.svg" alt="License: MIT"></a>
 </p>
 
-<p><em>将 AI 心理感知沉淀为有理有据的战略建言，通过 5 大自治域分级策略、玩家审批与多轮反馈形成认知闭环。</em></p>
+<p><em>将 AI 心理感知沉淀为有理有据的战略建言，通过 6 大自治域分级策略、玩家审批与多轮反馈形成认知闭环。</em></p>
 
 </div>
 
@@ -20,10 +20,10 @@
 
 ## 📖 模块概览
 
-**RimMind-Advisor** 赋予殖民者根据当前身心状态、环境危机和全殖民地宏观预警提出建议的能力。通过 5 大自治领域策略路由，殖民者既可在授权域内自主执行紧急动作，也可将关键决策封装为结构化卡片交由玩家定夺。
+**RimMind-Advisor** 赋予殖民者根据当前身心状态、环境危机和全殖民地宏观预警提出建议的能力。通过 6 大自治领域策略路由，殖民者既可在授权域内自主执行紧急动作，也可将关键决策封装为结构化卡片交由玩家定夺。
 
 ### 核心特性
-- **5 大自治域策略与 `AdvisorToolRiskResolver`**：基于工具 `ToolManifest` 与 `IToolPolicyClassifier` 动态判定 5 大自治领域（`EmergencySurvival`、`ResourceMarking`、`WorktableBills`、`BlueprintPlacement`、`HighRiskOperations`），支持禁用、需审批与完全自主三种策略。
+- **6 大自治域策略与 `AdvisorToolRiskResolver`**：基于工具 `ToolManifest` 与 `IToolPolicyClassifier` 的 fail-closed 动态判定，覆盖 6 大自治领域（`EmergencySurvival`、`ResourceMarking`、`WorktableBills`、`BlueprintPlacement`、`HighRiskOperations`、`WorkPriorityModification`），支持禁用、需审批与完全自主三种策略。
 - **玩家审批流与生命周期清理（`ApprovalManager`）**：悬浮建议卡片清晰展示建言动机与拟执行工具，提供一键【批准】/【驳回】；小人离图或阵亡时自动触发 `CancelActiveCycle` 与 `CancelPendingForPawn` 清理活跃周期与悬空请求。
 - **宏观态势感知与内阁提案（`ColonyMacroPerceiver` & `ApprovalSubmissionPipeline`）**：感知全殖民地粮食、温控、床位、尸体、建材与敌情瓶颈，并将同回合多工具审批方案合并为一张 `CabinetProposal` 卡片。
 - **独立 `ScenarioIds.AdvisorDecision` 与 3 轮执行反馈闭环**：与 Core 的 `AgentDecision` 场景严格隔离，挂载紧凑作用域工具集，无待办时自动折叠为迷你状态胶囊，并追踪最多 3 轮执行反馈。
@@ -43,7 +43,7 @@
 flowchart TD
     Pawn["殖民者身心与 ColonyMacroPerceiver 宏观感知"] --> Thought["心理 Thought 与宏观危机预警"]
     Thought --> Advisor["RimMind-Advisor (AdvisorCycleCoordinator)"]
-    Advisor --> Policy{"AdvisorToolRiskResolver (5 大自治域判定)"}
+    Advisor --> Policy{"AdvisorToolRiskResolver (6 大自治域判定)"}
     Policy -- FullAutonomous --> Execute["通过 Core ToolCall 派发动作"]
     Policy -- RequireApproval --> Overlay["ApprovalManager / 内阁提案卡片 (UI)"]
     Overlay --> Decision{"玩家裁决"}

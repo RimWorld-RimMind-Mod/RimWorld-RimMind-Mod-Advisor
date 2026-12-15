@@ -67,7 +67,7 @@ namespace RimMind.Advisor.Debug
                 RequestEntry? entry = null;
                 try
                 {
-                    var approvalMgr = new ApprovalManager(RimMindAdvisorMod.Settings);
+                    var approvalMgr = new ApprovalManager(RimMindAdvisorMod.CurrentSettings);
                     var advice = new AdviceItem
                     {
                         Action = "stabilize_rest",

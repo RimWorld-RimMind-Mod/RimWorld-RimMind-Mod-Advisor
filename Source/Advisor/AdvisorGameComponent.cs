@@ -49,7 +49,7 @@ namespace RimMind.Advisor.Advisor
         public override void GameComponentTick()
         {
             base.GameComponentTick();
-            var settings = RimMindAdvisorMod.Settings;
+            var settings = RimMindAdvisorMod.CurrentSettings;
             if (!settings.enableAdvisor) return;
             if (!RimMindAPI.Settings.IsConfigured()) return;
 

@@ -16,7 +16,7 @@ namespace RimMind.Advisor.Comps
         private AdvisorCycleCoordinator? _cycle;
 
         private Pawn? PawnOrNull => parent as Pawn;
-        private RimMindAdvisorSettings Settings => RimMindAdvisorMod.Settings;
+        private RimMindAdvisorSettings Settings => RimMindAdvisorMod.CurrentSettings;
         private AdvisorCycleCoordinator Cycle
         {
             get

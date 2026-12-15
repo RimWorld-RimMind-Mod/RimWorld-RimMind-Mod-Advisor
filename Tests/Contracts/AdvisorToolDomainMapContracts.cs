@@ -109,20 +109,20 @@ namespace RimMind.Advisor.Tests.Contracts
             {
                 RimMindAPI.Tools.Definitions.Add(new ToolDefinition
                 {
-                    Id = "actions.emergency_flee",
+                    Id = "actions_emergency_flee",
                     Manifest = new ToolManifest
                     {
                         DefaultDomain = AutonomyDomain.EmergencySurvival,
-                        Aliases = new[] { "emergency_flee", "actions_emergency_flee" }
+                        Aliases = new[] { "emergency_flee", "actions.emergency_flee" }
                     }
                 });
                 RimMindAPI.Tools.Definitions.Add(new ToolDefinition
                 {
-                    Id = "actions.triage_patient",
+                    Id = "actions_triage_patient",
                     Manifest = new ToolManifest
                     {
                         DefaultDomain = AutonomyDomain.EmergencySurvival,
-                        Aliases = new[] { "triage_patient", "actions_triage_patient" }
+                        Aliases = new[] { "triage_patient", "actions.triage_patient" }
                     }
                 });
 
@@ -192,6 +192,80 @@ namespace RimMind.Advisor.Tests.Contracts
                 RimMindAPI.Tools.Definitions.Clear();
                 RimMindAPI.Autonomy.Policy = AgentAutonomyPolicy.CreateDefault();
             }
+        }
+
+        [Fact]
+        public void AdvisorToolRiskResolver_FailsClosed_And_Logs_Warnings_When_Lookups_Throw()
+        {
+            var warnings = new System.Collections.Generic.List<string>();
+            var previousOnWarn = RimMindErrors.OnWarn;
+            RimMindErrors.OnWarn = (msg, _) => warnings.Add(msg);
+            var pawn = new Pawn { thingIDNumber = 19 };
+            RimMindAPI.Tools.Handlers.Clear();
+            RimMindAPI.Tools.Definitions.Clear();
+            try
+            {
+                // 1. Throwing IToolPolicyClassifier must fail closed across Resolve, ResolveAutonomyDomain, RequiresAutonomyApproval
+                RimMindAPI.Tools.Handlers.Add(new ThrowingClassifierHandler("test.throwing_policy"));
+                var args = new ToolCallArgs { ToolName = "test.throwing_policy", ArgumentsJson = "{}" };
+
+                Assert.Equal(RiskLevel.Critical, AdvisorToolRiskResolver.Resolve("test.throwing_policy", args));
+                Assert.Equal(AutonomyDomain.HighRiskOperations, AdvisorToolRiskResolver.ResolveAutonomyDomain("test.throwing_policy", args));
+                Assert.True(AdvisorToolRiskResolver.RequiresAutonomyApproval(pawn, "test.throwing_policy", args));
+
+                // 2. Throwing Autonomy.RequiresApproval / GetLevel must fail closed (require approval / forbid)
+                RimMindAPI.Tools.Handlers.Clear();
+                RimMindAPI.Tools.Definitions.Add(new ToolDefinition
+                {
+                    Id = "test.safe_tool",
+                    Manifest = new ToolManifest
+                    {
+                        DefaultDomain = AutonomyDomain.EmergencySurvival,
+                        RiskLevel = RiskLevel.Low
+                    }
+                });
+
+                RimMindAPI.Autonomy.RequiresApprovalOverride = (_, _) => throw new InvalidOperationException("autonomy store corrupted");
+                Assert.True(AdvisorToolRiskResolver.RequiresAutonomyApproval(pawn, "test.safe_tool"));
+
+                RimMindAPI.Autonomy.RequiresApprovalOverride = null;
+                RimMindAPI.Autonomy.GetLevelOverride = (_, _) => throw new InvalidOperationException("autonomy level unavailable");
+                Assert.True(AdvisorToolRiskResolver.IsAutonomyForbidden(pawn, "test.safe_tool"));
+                Assert.True(AdvisorToolRiskResolver.ShouldSkipAction("test.safe_tool", pawn));
+
+                // 3. Throwing Ext.ShouldSkipAction must fail closed (skip)
+                RimMindAPI.Autonomy.GetLevelOverride = null;
+                RimMindAPI.Ext.ShouldSkipActionOverride = _ => throw new InvalidOperationException("skip check fault");
+                Assert.True(AdvisorToolRiskResolver.ShouldSkipAction("test.safe_tool", pawn));
+
+                Assert.True(warnings.Count >= 5, $"Expected structured fail-closed warnings, got {warnings.Count}");
+                Assert.All(warnings, w => Assert.Contains("[RimMind-Advisor]", w));
+
+                // 4. Static regression guard: zero bare empty catch blocks remain in AdvisorToolRiskResolver.cs
+                var resolverPath = Path.Combine(FindRepoRoot(), "RimMind-Advisor", "Source", "Advisor", "AdvisorToolRiskResolver.cs");
+                var source = File.ReadAllText(resolverPath);
+                Assert.DoesNotMatch(@"catch\s*\{\s*\}", source);
+            }
+            finally
+            {
+                RimMindErrors.OnWarn = previousOnWarn;
+                RimMindAPI.Autonomy.RequiresApprovalOverride = null;
+                RimMindAPI.Autonomy.GetLevelOverride = null;
+                RimMindAPI.Ext.ShouldSkipActionOverride = null;
+                RimMindAPI.Tools.Handlers.Clear();
+                RimMindAPI.Tools.Definitions.Clear();
+            }
+        }
+
+        private sealed class ThrowingClassifierHandler : IToolHandler, IToolPolicyClassifier
+        {
+            public ThrowingClassifierHandler(string id) { Id = id; Definition = new ToolDefinition { Id = id }; }
+            public string Id { get; }
+            public string OwnerModId => "RimMindAdvisor.Tests";
+            public ToolDefinition Definition { get; }
+            public ToolPolicyDecision Classify(ToolCallArgs args) => throw new InvalidOperationException("classifier boom");
+            public Task<Result<ToolResult, RimMindError>> ExecuteAsync(ToolCallArgs args, CancellationToken ct)
+                => Task.FromResult(Result<ToolResult, RimMindError>.Ok(ToolResult.Ok("ok")));
         }
 
         private sealed class DynamicBlueprintClassifierHandler : IToolHandler, IToolPolicyClassifier
