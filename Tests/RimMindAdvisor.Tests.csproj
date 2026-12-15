@@ -5,6 +5,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>RimMind.Advisor.Tests</RootNamespace>
     <AssemblyName>RimMindAdvisor.Tests</AssemblyName>
+    <LangVersion>10.0</LangVersion>
     <Nullable>enable</Nullable>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <DefineConstants>$(DefineConstants);RIMMIND_ADVISOR_TESTS</DefineConstants>
