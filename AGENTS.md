@@ -1,6 +1,10 @@
 # AGENTS.md — RimMind-Advisor
 
-殖民者自主建言、6 域自治治理与玩家审批反馈引擎（跨模组规则见 `../AGENTS.md`）。将小人状态与全殖民地宏观态势转化为结构化 ToolCall 建议，收敛至有界 3 轮反馈周期。
+殖民者自主建言、6 域自治治理与玩家审批反馈引擎。将小人状态与全殖民地宏观态势转化为结构化 ToolCall 建议，收敛至有界 3 轮反馈周期。
+
+## Upward workspace & decision gate
+
+- **跨仓/集成/发布前先向上核销父仓规则**：目录级规则加载止步于当前 `.git` 边界。执行跨模组集成、构建、契约调整或发布前，先运行 `git rev-parse --show-superproject-working-tree` 定位父仓根目录，并读取父仓的 `AGENTS.md` 与唯一决策总账 `docs/README.md`（若独立克隆且该命令返回空，则本文件与 `Source/Advisor/README.md` 即权威入口，本地编译/测试需将 `RimMind-Core` 置于相邻同级目录）。
 
 ## Start here
 
@@ -34,6 +38,7 @@ AdvisorGameComponent / ColonyMacroPerceiver → CompAIAdvisor → AdvisorCycleCo
 - 收到 LLM ToolCall 必须先 `ToolCallSummaryFormatter.StripPreApproval` 剥离伪造字段；玩家批准只能经 `ToolCallArgs.IsPlayerApproved` 可信通道传递。
 - `CompAIAdvisor.PostDeSpawn` / `PostDestroy` 必须取消活跃周期与悬空审批；工具执行仅在主线程；序列化键 `aiAdvisorEnabled` 与 `PawnAdvisorHistory` (`LookMode.Deep`) 保持兼容。
 - 调试预览走 `BuildSnapshotFromEnvelopeAsync` 并通过 `RimMindAPI.MainThread.Post` 回主线程输出，忽略旧游戏回调。
+- 可选旧版解析回退开关 `enableLegacyJsonFallback` 当前作为兼容路径保留，不影响原生 ToolCall 主路径。
 
 ## Smallest useful verification
 

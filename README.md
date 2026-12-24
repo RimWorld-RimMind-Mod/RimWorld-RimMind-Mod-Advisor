@@ -8,7 +8,7 @@
 <p>
   <a href="https://rimworldgame.com/"><img src="https://img.shields.io/badge/RimWorld-1.6%20%7C%201.7-brightgreen.svg" alt="RimWorld 1.6 | 1.7"></a>
   <a href="https://github.com/RimWorld-RimMind-Mod/RimWorld-RimMind-Mod-Core"><img src="https://img.shields.io/badge/Dependency-RimMind--Core-blue.svg" alt="Dependency: RimMind-Core"></a>
-  <a href="#"><img src="https://img.shields.io/badge/Unit%20Tests-Passing-success.svg" alt="Unit Tests"></a>
+  <a href="https://github.com/RimWorld-RimMind-Mod/RimWorld-RimMind-Mod-Advisor/actions/workflows/test.yml"><img src="https://github.com/RimWorld-RimMind-Mod/RimWorld-RimMind-Mod-Advisor/actions/workflows/test.yml/badge.svg" alt="Unit Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
 </p>
 
@@ -23,7 +23,7 @@
 **RimMind-Advisor** empowers colonists to formulate insightful suggestions based on their current psychological thoughts, environmental stresses, and colony-wide macro alerts. Instead of blindly overriding player commands, colonists evaluate domain-specific autonomy policies and either execute low-risk actions directly or present structured advice proposals with clear rationale.
 
 ### Core Features
-- **6-Domain Autonomy Policy & `AdvisorToolRiskResolver`**: Manifest- and classifier-driven (`IToolPolicyClassifier`) fail-closed evaluation across 6 autonomy domains (`EmergencySurvival`, `ResourceMarking`, `WorktableBills`, `BlueprintPlacement`, `HighRiskOperations`, `WorkPriorityModification`) with `Disabled`, `RequireApproval`, and `FullAutonomous` modes.
+- **6-Domain Autonomy Policy & `AdvisorToolRiskResolver`**: `ToolManifest`- and `IToolPolicyClassifier`-driven fail-closed evaluation across 6 autonomy domains (`EmergencySurvival`, `ResourceMarking`, `WorktableBills`, `BlueprintPlacement`, `HighRiskOperations`, `WorkPriorityModification`) with `Disabled`, `RequireApproval`, and `FullAutonomous` modes.
 - **Player Approval Flow & `ApprovalManager`**: Advice surfaces via a non-intrusive floating HUD card displaying colonist reasoning, urgency, and proposed actions with **[Approve]** and **[Reject]** buttons, plus automatic active-cycle and pending-request cleanup (`CancelActiveCycle` / `CancelPendingForPawn`) when a pawn despawns or dies.
 - **`ColonyMacroPerceiver` & `ApprovalSubmissionPipeline` Cabinet Proposals**: Detects colony-wide food, temperature, shelter, corpse, resource, and threat bottlenecks and bundles multi-tool approval-gated plans into a single `CabinetProposal` card.
 - **Dedicated `ScenarioIds.AdvisorDecision` & 3-Round Feedback Loop**: Isolates Advisor context from Core's `AgentDecision` scenario, attaches compact scoped tools, collapses idle HUD cards into a mini status pill, and tracks outcomes across up to 3 feedback rounds.
